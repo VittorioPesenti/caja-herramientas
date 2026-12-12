@@ -1,0 +1,27 @@
+name: Train targets
+on:
+  workflow_dispatch:
+    inputs:
+      hashes:
+        description: "SHA-256 de nombres, separados por coma"
+        required: true
+permissions:
+  contents: read
+jobs:
+  train:
+    name: train
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Entrenar seleccionados
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+          COMM_C: ${{ secrets.COMM_C }}
+          TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+          HASHES: ${{ github.event.inputs.hashes }}
+        run: python scripts/train_targets.py
