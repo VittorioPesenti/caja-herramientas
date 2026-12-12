@@ -1,7 +1,7 @@
 const Kit = require('./kit.js');
 const id = Number(process.argv[2]);
 
-function first(s, kind, perkId, max = 1500) {
+function first(s, kind, perkId, max = 3000) {
   for (let L = 1; L <= max; L++) {
     if (kind === 'p' && s[L].perks.includes(perkId)) return L;
     if (kind === 's' && s[L].skillIds.includes(perkId)) return L;
@@ -10,7 +10,7 @@ function first(s, kind, perkId, max = 1500) {
 }
 
 let s;
-try { s = Kit.series(id, 1500); } catch (e) {
+try { s = Kit.series(id, 3000); } catch (e) {
   console.log(JSON.stringify({ tier: null, error: String(e) }));
   process.exit(0);
 }
@@ -24,21 +24,25 @@ const req = [
 ];
 const levels = {};
 const missing = [];
+const late = [];
+const never = [];
 let maxSkill = 0;
 for (const [name, kind, perkId] of req) {
   const L = first(s, kind, perkId);
-  if (L == null) { missing.push(name); continue; }
+  if (L == null) { missing.push(name); never.push(name); continue; }
   levels[name] = L;
   if (L > maxSkill) maxSkill = L;
-  if (L > 1100) missing.push(name);
+  if (L > 1100) { missing.push(name); late.push(name); }
 }
-if (felina == null || felina > 1100) missing.push('Felina');
-if (hercules == null || hercules > 1100) missing.push('Hércules');
+if (felina == null) { missing.push('Felina'); never.push('Felina'); }
+else if (felina > 1100) { missing.push('Felina'); late.push('Felina'); }
+if (hercules == null) { missing.push('Hércules'); never.push('Hércules'); }
+else if (hercules > 1100) { missing.push('Hércules'); late.push('Hércules'); }
 const skills1100 = missing.length === 0 && maxSkill <= 1100;
 let tier = null;
 if (n1100.agi >= 760 && n1100.str >= 280) {
   if (missing.length === 0) tier = 'S';
-  else if (missing.length === 1) tier = 'A';
+  else if (missing.length === 1 && late.length === 1) tier = 'A';
 }
 console.log(JSON.stringify({
   tier,
@@ -46,6 +50,6 @@ console.log(JSON.stringify({
   agi1100: n1100.agi, str1100: n1100.str, spd1100: n1100.spd,
   agi_str_1100: n1100.agi - n1100.str,
   str_spd_1100: n1100.str - n1100.spd,
-  felina, hercules, max_skill: maxSkill, skills1100, missing,
+  felina, hercules, max_skill: maxSkill, skills1100, missing, late, never,
   niveles: levels,
 }));
