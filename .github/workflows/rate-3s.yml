@@ -1,0 +1,33 @@
+name: Rate controller
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rate-controller
+  cancel-in-progress: false
+jobs:
+  worker:
+    name: "worker ${{ matrix.i }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Activar 3/s
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+          COMM_C: ${{ secrets.COMM_C }}
+          TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+          TARGET_INDEX: ${{ matrix.i }}
+        run: python scripts/rate_activate.py
