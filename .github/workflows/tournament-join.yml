@@ -1,0 +1,25 @@
+name: Tournament join
+on:
+  schedule:
+    - cron: "10 0 * * *"
+    - cron: "10 12 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  join:
+    name: join
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Inscribir
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+          TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+          EXCLUDE_HASHES: ${{ secrets.TOURNAMENT_EXCLUDE_HASHES }}
+        run: python scripts/tournament_join.py
