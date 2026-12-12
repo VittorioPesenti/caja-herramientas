@@ -78,6 +78,9 @@ def join_one(t):
                 return "already"
     if st == 429:
         return "rate-limit"
+    st_c, body_c = call("tournament/" + name)
+    if st_c == 200 and body_c.get("registered"):
+        return "already"
     return f"fail-{st}"
 
 
@@ -93,10 +96,20 @@ def main():
         else:
             time.sleep(0.35)
     print("result", json.dumps(counts, sort_keys=True))
-    ok = counts.get("ok", 0) + counts.get("already", 0)
+
     expected = len(TARGETS) - counts.get("excluded", 0)
-    print(f"registered {ok}/{expected}")
-    return 0 if ok == expected else 2
+    missing = 0
+    for t in TARGETS:
+        name = t.get("name", "")
+        if not name:
+            continue
+        if hashlib.sha256(name.encode("utf-8")).hexdigest() in EXCLUDE:
+            continue
+        st, body = call("tournament/" + name)
+        if st != 200 or not body.get("registered"):
+            missing += 1
+    print(f"verified {expected - missing}/{expected}")
+    return 0 if missing == 0 else 2
 
 
 if __name__ == "__main__":
