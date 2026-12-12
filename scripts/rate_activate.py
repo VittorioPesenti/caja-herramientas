@@ -17,6 +17,7 @@ BASE = os.environ.get("BASE_URL", "").rstrip("/") + "/"
 C = os.environ.get("COMM_C", "")
 TARGETS = json.loads(os.environ.get("TARGETS_JSON", "[]"))
 IDX = int(os.environ.get("TARGET_INDEX", "0"))
+TRAIN = os.environ.get("TRAIN", "no")
 UA = "rate-controller/1.0"
 
 if not BASE or not C or not TARGETS:
@@ -87,6 +88,15 @@ def main():
     if not row or int(row.get("rate") or 0) <= 0:
         print(f"worker {IDX}: check {st_g}")
         return 1
+    if TRAIN == "si":
+        for intento in range(3):
+            st_t, body_t = call("comm/train", "POST", {"c": C, "v": v, "name": name})
+            if st_t == 200:
+                print(f"worker {IDX}: train ok xp={body_t.get('xp')}")
+                break
+            time.sleep(5)
+        else:
+            print(f"worker {IDX}: train skip")
     print(f"worker {IDX}: ok rate=3")
     return 0
 

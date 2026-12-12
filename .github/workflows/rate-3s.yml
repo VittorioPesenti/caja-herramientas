@@ -55,6 +55,7 @@ jobs:
           COMM_C: ${{ secrets.COMM_C }}
           TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
           TARGET_INDEX: ${{ matrix.i }}
+          TRAIN: "si"
         run: python scripts/rate_activate.py
   mark:
     name: mark
