@@ -1,0 +1,25 @@
+name: Reporte 10 min
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reporte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generar reporte
+        run: python scripts/report.py
+      - name: Guardar reporte
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte
+          path: report.md
+          if-no-files-found: ignore

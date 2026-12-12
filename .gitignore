@@ -1,0 +1,16 @@
+.env
+.env.*
+secrets*
+*secret*
+*token*
+*.enc
+state/
+states/
+data/
+results/
+*.log
+__pycache__/
+*.pyc
+node_modules/
+config/targets.json
+config/targets.private.json
