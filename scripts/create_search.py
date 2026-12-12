@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Crea un objetivo bajo el maestro configurado y lo evalúa a N1100.
+"""Crea objetivos bajo el maestro configurado y los evalúa a N1100.
 
-No imprime tokens. Si sale S/A/B, le pone la pass candidata y guarda
-candidate.txt (sin token) para el artifact.
+Cada worker crea la cantidad que le toca de una tanda de TOTAL (100 por
+defecto), repartida entre WORKERS (15 por defecto). No imprime tokens.
 """
 import json
 import os
@@ -20,12 +20,18 @@ BASE = os.environ.get("BASE_URL", "").rstrip("/") + "/"
 MASTER = os.environ.get("MASTER_NAME", "")
 PASS = os.environ.get("CANDIDATE_PASS", "")
 WORKER = int(os.environ.get("WORKER_INDEX", "0"))
+WORKERS = int(os.environ.get("WORKER_COUNT", "15"))
+TOTAL = int(os.environ.get("TANDA_TOTAL", "100"))
 LOOK = os.environ.get("LOOK", "0;1;4;3;1;1;1;6;0;0;0;7;-1;-1;6;-1")
 UA = "search-worker/1.0"
 
 if not BASE or not MASTER or not PASS:
     print(f"worker {WORKER}: missing config")
     sys.exit(1)
+
+base_count = TOTAL // WORKERS
+extra = TOTAL % WORKERS
+COUNT = base_count + (1 if WORKER < extra else 0)
 
 
 def call(path, method="GET", body=None, token=None):
@@ -53,8 +59,7 @@ def new_name():
     return "s_" + suffix
 
 
-def main():
-    name = None
+def create_one(seq):
     body = None
     for _ in range(5):
         name = new_name()
@@ -65,10 +70,10 @@ def main():
             time.sleep(3 + random.random() * 3)
             continue
         print(f"worker {WORKER}: create {st}")
-        return 1
+        return None
     if not body or not body.get("brute") or not body.get("token"):
         print(f"worker {WORKER}: create failed")
-        return 1
+        return None
 
     b = body["brute"]
     token = body["token"]
@@ -79,15 +84,30 @@ def main():
         ev = json.loads(p.stdout.strip())
     except Exception:
         print(f"worker {WORKER}: eval error")
-        return 1
+        return None
     tier = ev.get("tier")
     if tier:
         st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
-        with open("candidate.txt", "w", encoding="utf-8") as f:
+        with open(f"candidate_{WORKER}_{seq}.txt", "w", encoding="utf-8") as f:
             json.dump({"name": name, "id": bid, "tier": tier, **ev}, f, ensure_ascii=False, indent=2)
         print(f"worker {WORKER}: CANDIDATO {tier} (id={bid}, pass={st_pw})")
     else:
         print(f"worker {WORKER}: sin candidato")
+    return tier
+
+
+def main():
+    print(f"worker {WORKER}: tanda={TOTAL} workers={WORKERS} count={COUNT}", flush=True)
+    created = 0
+    candidates = 0
+    for seq in range(COUNT):
+        tier = create_one(seq)
+        if tier:
+            candidates += 1
+        created += 1
+        if seq < COUNT - 1:
+            time.sleep(0.5 + random.random())
+    print(f"worker {WORKER}: hechos={created} candidatos={candidates}", flush=True)
     return 0
 
 

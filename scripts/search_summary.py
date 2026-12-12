@@ -14,7 +14,7 @@ OUT_MD = "search_candidates.md"
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else "candidatos"
     rows = []
-    for p in glob.glob(os.path.join(root, "**", "candidate.txt"), recursive=True):
+    for p in glob.glob(os.path.join(root, "**", "candidate*.txt"), recursive=True):
         try:
             d = json.load(open(p, encoding="utf-8"))
         except Exception:
