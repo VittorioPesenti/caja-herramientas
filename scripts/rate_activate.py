@@ -65,6 +65,11 @@ def main():
     if present:
         st_r, _ = call("comm/remove", "POST", {"c": C, "v": v, "name": name})
         if st_r != 200:
+            st_g, body = call("comm" + qs)
+            row = next((r for r in (body.get("rows") or []) if str(r.get("name", "")).lower() == name.lower()), None)
+            if row and int(row.get("rate") or 0) >= 3:
+                print(f"worker {IDX}: ok rate=3")
+                return 0
             print(f"worker {IDX}: remove {st_r}")
             return 1
         v = hashlib.sha256(("comm-v2:" + name + ":" + str(time.time())).encode("utf-8")).hexdigest()[:24]
