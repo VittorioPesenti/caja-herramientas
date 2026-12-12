@@ -22,8 +22,10 @@ PASS = os.environ.get("CANDIDATE_PASS", "")
 WORKER = int(os.environ.get("WORKER_INDEX", "0"))
 WORKERS = int(os.environ.get("WORKER_COUNT", "15"))
 TOTAL = int(os.environ.get("TANDA_TOTAL", "100"))
+FIGHTS = int(os.environ.get("FIGHTS", "6"))
 LOOK = os.environ.get("LOOK", "0;1;4;3;1;1;1;6;0;0;0;7;-1;-1;6;-1")
 UA = "search-worker/1.0"
+FALLBACK = None
 
 if not BASE or not MASTER or not PASS:
     print(f"worker {WORKER}: missing config")
@@ -52,6 +54,62 @@ def call(path, method="GET", body=None, token=None):
             return e.code, {}
     except Exception as e:
         return 0, {"error": str(e)}
+
+
+def fallback_opp():
+    global FALLBACK
+    if FALLBACK:
+        return FALLBACK
+    st, body = call("brute/" + MASTER)
+    b = body.get("brute") or {}
+    if b.get("name"):
+        FALLBACK = {
+            "name": b.get("name"),
+            "level": b.get("level"),
+            "look": b.get("look"),
+            "real": True,
+        }
+    return FALLBACK
+
+
+def play_fights(name, token, max_fights):
+    st, body = call("brute/" + name, token=token)
+    b = body.get("brute") or {}
+    left = int(b.get("fightsLeft") or 0)
+    done = 0
+    for _ in range(min(max_fights, left)):
+        st, arena = call("arena/" + name, token=token)
+        rows = arena.get("rows") or []
+        opp = None
+        if rows:
+            r = rows[0]
+            opp = {
+                "name": r.get("name"),
+                "level": r.get("level"),
+                "look": r.get("look"),
+                "real": True,
+            }
+        if not opp:
+            opp = fallback_opp()
+        if not opp:
+            break
+        st, fight = call("fight/start", "POST", {"name": name, "opp": opp}, token)
+        if st == 429:
+            time.sleep(5)
+            st, fight = call("fight/start", "POST", {"name": name, "opp": opp}, token)
+        if st != 200 or not fight.get("fightId"):
+            break
+        call("fight/abandon", "POST", {"fightId": fight.get("fightId")}, token)
+        for _ in range(6):
+            st2, live = call("fight/" + str(fight.get("fightId")), token=token)
+            if live.get("ended"):
+                break
+            time.sleep(0.3)
+        done += 1
+        time.sleep(2.4 + random.random() * 1.6)
+    st, body = call("brute/" + name, token=token)
+    b = body.get("brute") or {}
+    return done, b.get("level"), b.get("xp"), b.get("fightsLeft")
 
 
 def new_name():
@@ -125,6 +183,33 @@ def create_one(seq):
         print(f"worker {WORKER}: STR ALTO STR={strv} AGI={agi} pass={st_pw}")
     else:
         print(f"worker {WORKER}: sin candidato")
+    if FIGHTS > 0:
+        try:
+            fights_done, level_after, xp_after, fights_left = play_fights(name, token, FIGHTS)
+        except Exception:
+            fights_done, level_after, xp_after, fights_left = 0, b.get("level"), None, b.get("fightsLeft")
+    else:
+        fights_done, level_after, xp_after, fights_left = 0, b.get("level"), None, b.get("fightsLeft")
+    try:
+        with open(f"all_{WORKER}.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({
+                "name": name,
+                "id": bid,
+                "tier": tier,
+                "agi1100": ev.get("agi1100"),
+                "str1100": ev.get("str1100"),
+                "spd1100": ev.get("spd1100"),
+                "skills1100": ev.get("skills1100"),
+                "missing": ev.get("missing") or [],
+                "max_skill": ev.get("max_skill"),
+                "level_after": level_after,
+                "xp_after": xp_after,
+                "fights_done": fights_done,
+                "fights_left": fights_left,
+            }, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+    print(f"worker {WORKER}: luchas={fights_done} nivel={level_after}", flush=True)
     return tier
 
 

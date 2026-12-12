@@ -11,7 +11,7 @@ jobs:
   worker:
     name: "worker ${{ matrix.i }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       max-parallel: 25
@@ -35,6 +35,7 @@ jobs:
           WORKER_INDEX: ${{ matrix.i }}
           WORKER_COUNT: "25"
           TANDA_TOTAL: "200"
+          FIGHTS: "6"
         run: python scripts/create_search.py
       - name: Guardar candidatos
         if: always()
@@ -66,6 +67,14 @@ jobs:
         with:
           name: highstr-${{ matrix.i }}
           path: highstr_*.txt
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Guardar todos identificados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-${{ matrix.i }}
+          path: all_*.jsonl
           if-no-files-found: ignore
           retention-days: 30
   resumen:
@@ -103,8 +112,14 @@ jobs:
         with:
           pattern: highstr-*
           path: highstr
+      - name: Bajar todos
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: all-*
+          path: all
       - name: Resumen
-        run: python scripts/search_summary.py candidatos stats near highstr
+        run: python scripts/search_summary.py candidatos stats near highstr all
       - name: Guardar resumen
         if: always()
         uses: actions/upload-artifact@v4
@@ -116,6 +131,7 @@ jobs:
             search_stats.md
             search_near.md
             search_highstr.md
+            search_all.csv
           if-no-files-found: ignore
           retention-days: 30
       - name: Siguiente tanda
@@ -151,7 +167,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
         run: |
-          sleep 240
+          sleep 600
           newer=$(gh run list --workflow create-search.yml --limit 20 --json databaseId --jq '.[].databaseId' | awk -v id="$RUN_ID" '$1 > id' | head -n1)
           if [ -n "$newer" ]; then
             echo "ya hay una tanda posterior ($newer)"

@@ -15,6 +15,7 @@ OUT_MD = "search_candidates.md"
 OUT_STATS = "search_stats.md"
 OUT_NEAR = "search_near.md"
 OUT_HIGHSTR = "search_highstr.md"
+OUT_ALL = "search_all.csv"
 
 
 def load_stats(root):
@@ -34,6 +35,38 @@ def load_stats(root):
         except Exception:
             pass
     return rows
+
+
+def load_all(root):
+    rows = []
+    if not root:
+        return rows
+    for p in glob.glob(os.path.join(root, "**", "all_*.jsonl"), recursive=True):
+        try:
+            for line in open(p, encoding="utf-8"):
+                line = line.strip()
+                if line:
+                    rows.append(json.loads(line))
+        except Exception:
+            pass
+    return rows
+
+
+def write_all_csv(rows):
+    with open(OUT_ALL, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["tier", "bruto", "id", "AGI1100", "STR1100", "SPD1100",
+                    "skills1100", "Faltan", "SkillMax", "Nivel", "XP", "Luchas"])
+        rows.sort(key=lambda r: ({"S": 0, "A": 1, "B": 2}.get(r.get("tier"), 9),
+                                 -int(r.get("agi1100") or 0)))
+        for r in rows:
+            w.writerow([
+                r.get("tier"), r.get("name"), r.get("id"),
+                r.get("agi1100"), r.get("str1100"), r.get("spd1100"),
+                r.get("skills1100"), ", ".join(r.get("missing") or []),
+                r.get("max_skill"), r.get("level_after"), r.get("xp_after"),
+                r.get("fights_done"),
+            ])
 
 
 def load_near(root):
@@ -151,6 +184,7 @@ def main():
     stats_root = sys.argv[2] if len(sys.argv) > 2 else "stats"
     near_root = sys.argv[3] if len(sys.argv) > 3 else "near"
     highstr_root = sys.argv[4] if len(sys.argv) > 4 else "highstr"
+    all_root = sys.argv[5] if len(sys.argv) > 5 else "all"
     rows = []
     for p in glob.glob(os.path.join(root, "**", "candidate*.txt"), recursive=True):
         try:
@@ -191,7 +225,11 @@ def main():
     highstr_lines = highstr_markdown(highstr)
     open(OUT_HIGHSTR, "w", encoding="utf-8").write("\n".join(highstr_lines))
 
-    print("candidatos:", len(rows), "stats:", len(stats), "casi:", len(near), "str_alto:", len(highstr))
+    all_rows = load_all(all_root)
+    write_all_csv(all_rows)
+
+    print("candidatos:", len(rows), "stats:", len(stats), "casi:", len(near),
+          "str_alto:", len(highstr), "todos:", len(all_rows))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         open(summary, "a", encoding="utf-8").write(
