@@ -1,16 +1,41 @@
 name: Rate controller
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    # Chequeo liviano cada 4 h; la activación real corre solo si pasaron 20 h.
+    - cron: "0 */4 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Forzar activación ahora"
+        type: choice
+        options: ["no", "si"]
+        default: "no"
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: rate-controller
   cancel-in-progress: false
 jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.due.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ¿Toca activar?
+        id: due
+        env:
+          FORCE: ${{ github.event.inputs.force || 'no' }}
+        run: python scripts/rate_due.py
   worker:
     name: "worker ${{ matrix.i }}"
+    needs: check
+    if: ${{ needs.check.outputs.run == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -31,3 +56,21 @@ jobs:
           TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
           TARGET_INDEX: ${{ matrix.i }}
         run: python scripts/rate_activate.py
+  mark:
+    name: mark
+    needs: [check, worker]
+    if: ${{ needs.check.outputs.run == 'yes' && needs.worker.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Marcar última activación
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > rate_last_run.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rate_last_run.txt
+          git commit -m "rate: ultima activacion $(date -u +%F_%H%M)" || true
+          git pull --rebase --autostash origin main || true
+          git push origin HEAD:main || true
