@@ -23,7 +23,7 @@ WORKER = int(os.environ.get("WORKER_INDEX", "0"))
 WORKERS = int(os.environ.get("WORKER_COUNT", "15"))
 TOTAL = int(os.environ.get("TANDA_TOTAL", "100"))
 FIGHTS = int(os.environ.get("FIGHTS", "6"))
-LOOK = os.environ.get("LOOK", "0;1;4;3;1;1;1;6;0;0;0;7;-1;-1;6;-1")
+LOOK = os.environ.get("LOOK", "").strip()
 UA = "search-worker/1.0"
 FALLBACK = None
 
@@ -112,6 +112,15 @@ def play_fights(name, token, max_fights):
     return done, b.get("level"), b.get("xp"), b.get("fightsLeft")
 
 
+def new_look():
+    # Mismo algoritmo que el botón de dados del juego: sexo, ropa especial 20%
+    # y 14 valores de aspecto/color al azar entre 0 y 99.
+    first = random.choice([0, 1])
+    second = 1 if random.random() < 0.2 else 0
+    rest = [random.randrange(100) for _ in range(14)]
+    return ";".join(str(x) for x in [first, second] + rest)
+
+
 def new_name():
     # Tag CHI_ + nombre random + _LE, como pidió el usuario.
     suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=8))
@@ -122,7 +131,8 @@ def create_one(seq):
     body = None
     for _ in range(5):
         name = new_name()
-        st, body = call("create", "POST", {"name": name, "look": LOOK, "master": MASTER, "clone": None})
+        look = LOOK if LOOK and LOOK.lower() != "random" else new_look()
+        st, body = call("create", "POST", {"name": name, "look": look, "master": MASTER, "clone": None})
         if st == 200 and body.get("brute") and body.get("token"):
             break
         if st in (429, 0):
@@ -196,6 +206,7 @@ def create_one(seq):
                 "name": name,
                 "id": bid,
                 "tier": tier,
+                "look": b.get("look"),
                 "agi1100": ev.get("agi1100"),
                 "str1100": ev.get("str1100"),
                 "spd1100": ev.get("spd1100"),
