@@ -1,0 +1,45 @@
+name: Create search
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: create-search
+  cancel-in-progress: false
+jobs:
+  worker:
+    name: "worker ${{ matrix.i }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        i: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Crear y evaluar
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+          MASTER_NAME: ${{ secrets.MASTER_NAME }}
+          CANDIDATE_PASS: ${{ secrets.CANDIDATE_PASS }}
+          WORKER_INDEX: ${{ matrix.i }}
+        run: python scripts/create_search.py
+      - name: Guardar candidato
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ matrix.i }}
+          path: candidate.txt
+          if-no-files-found: ignore
+          retention-days: 30

@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Crea un objetivo bajo el maestro configurado y lo evalúa a N1100.
+
+No imprime tokens. Si sale S/A/B, le pone la pass candidata y guarda
+candidate.txt (sin token) para el artifact.
+"""
+import json
+import os
+import random
+import string
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BASE = os.environ.get("BASE_URL", "").rstrip("/") + "/"
+MASTER = os.environ.get("MASTER_NAME", "")
+PASS = os.environ.get("CANDIDATE_PASS", "")
+WORKER = int(os.environ.get("WORKER_INDEX", "0"))
+LOOK = os.environ.get("LOOK", "0;1;4;3;1;1;1;6;0;0;0;7;-1;-1;6;-1")
+UA = "search-worker/1.0"
+
+if not BASE or not MASTER or not PASS:
+    print(f"worker {WORKER}: missing config")
+    sys.exit(1)
+
+
+def call(path, method="GET", body=None, token=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(BASE + path.lstrip("/"), data=data, method=method)
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Accept", "application/json")
+    req.add_header("User-Agent", UA)
+    if token:
+        req.add_header("X-Token", token)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, json.loads(r.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode("utf-8") or "{}")
+        except Exception:
+            return e.code, {}
+    except Exception as e:
+        return 0, {"error": str(e)}
+
+
+def new_name():
+    suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=12))
+    return "s_" + suffix
+
+
+def main():
+    name = None
+    body = None
+    for _ in range(5):
+        name = new_name()
+        st, body = call("create", "POST", {"name": name, "look": LOOK, "master": MASTER, "clone": None})
+        if st == 200 and body.get("brute") and body.get("token"):
+            break
+        if st in (429, 0):
+            time.sleep(3 + random.random() * 3)
+            continue
+        print(f"worker {WORKER}: create {st}")
+        return 1
+    if not body or not body.get("brute") or not body.get("token"):
+        print(f"worker {WORKER}: create failed")
+        return 1
+
+    b = body["brute"]
+    token = body["token"]
+    bid = b.get("id")
+    name = b.get("name")
+    p = subprocess.run(["node", "scripts/evaluate_n1100.cjs", str(bid)], capture_output=True, text=True, timeout=60)
+    try:
+        ev = json.loads(p.stdout.strip())
+    except Exception:
+        print(f"worker {WORKER}: eval error")
+        return 1
+    tier = ev.get("tier")
+    if tier:
+        st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
+        with open("candidate.txt", "w", encoding="utf-8") as f:
+            json.dump({"name": name, "id": bid, "tier": tier, **ev}, f, ensure_ascii=False, indent=2)
+        print(f"worker {WORKER}: CANDIDATO {tier} (id={bid}, pass={st_pw})")
+    else:
+        print(f"worker {WORKER}: sin candidato")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
