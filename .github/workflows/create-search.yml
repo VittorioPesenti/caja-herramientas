@@ -38,7 +38,7 @@ jobs:
     needs: guard
     if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.guard.outputs.run == 'yes') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       max-parallel: 15
