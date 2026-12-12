@@ -118,6 +118,11 @@ def create_one(seq):
         with open(f"near_{WORKER}_{seq}.txt", "w", encoding="utf-8") as f:
             json.dump({"name": name, "id": bid, "near": True, **ev}, f, ensure_ascii=False, indent=2)
         print(f"worker {WORKER}: CASI-S AGI={agi} STR={strv} missing={len(ev.get('missing') or [])} pass={st_pw}")
+    elif strv >= 650 and ev.get("skills1100"):
+        st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
+        with open(f"highstr_{WORKER}_{seq}.txt", "w", encoding="utf-8") as f:
+            json.dump({"name": name, "id": bid, "highstr": True, **ev}, f, ensure_ascii=False, indent=2)
+        print(f"worker {WORKER}: STR ALTO STR={strv} AGI={agi} pass={st_pw}")
     else:
         print(f"worker {WORKER}: sin candidato")
     return tier

@@ -60,6 +60,14 @@ jobs:
           path: near_*.txt
           if-no-files-found: ignore
           retention-days: 30
+      - name: Guardar STR alto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: highstr-${{ matrix.i }}
+          path: highstr_*.txt
+          if-no-files-found: ignore
+          retention-days: 30
   resumen:
     name: resumen
     needs: worker
@@ -89,8 +97,14 @@ jobs:
         with:
           pattern: near-*
           path: near
+      - name: Bajar STR alto
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: highstr-*
+          path: highstr
       - name: Resumen
-        run: python scripts/search_summary.py candidatos stats near
+        run: python scripts/search_summary.py candidatos stats near highstr
       - name: Guardar resumen
         if: always()
         uses: actions/upload-artifact@v4
@@ -101,6 +115,7 @@ jobs:
             search_candidates.md
             search_stats.md
             search_near.md
+            search_highstr.md
           if-no-files-found: ignore
           retention-days: 30
       - name: Siguiente tanda
