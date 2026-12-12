@@ -5,7 +5,7 @@ permissions:
   contents: read
   actions: write
 concurrency:
-  group: create-search
+  group: create-search-100
   cancel-in-progress: true
 jobs:
   worker:
