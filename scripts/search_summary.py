@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Resume los candidate.txt de una tanda de búsqueda."""
+"""Resume candidatos y estadísticas de una tanda de búsqueda.
+
+Los candidatos pueden incluir nombre; las estadísticas solo llevan números.
+"""
 import csv
 import glob
 import json
@@ -9,10 +12,72 @@ import sys
 
 OUT_CSV = "search_candidates.csv"
 OUT_MD = "search_candidates.md"
+OUT_STATS = "search_stats.md"
+
+
+def load_stats(root):
+    rows = []
+    if not root:
+        return rows
+    for p in glob.glob(os.path.join(root, "**", "stats_*.jsonl"), recursive=True):
+        try:
+            for line in open(p, encoding="utf-8"):
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    return rows
+
+
+def stats_markdown(rows):
+    lines = ["# Búsqueda de brutos — distribución", ""]
+    if not rows:
+        lines.append("Sin estadísticas en esta tanda.")
+        lines.append("")
+        return lines
+    tiers = {"S": 0, "A": 0, "B": 0, None: 0}
+    for r in rows:
+        t = r.get("tier")
+        tiers[t] = tiers.get(t, 0) + 1
+    skills = [r for r in rows if r.get("skills1100")]
+    lines.append(f"- Evaluados: **{len(rows)}**")
+    lines.append(f"- Tier: **S {tiers.get('S', 0)}** | A {tiers.get('A', 0)} | B {tiers.get('B', 0)} | sin tier {tiers.get(None, 0)}")
+    lines.append(f"- Con todas las críticas al 1100: **{len(skills)}**")
+    lines.append("")
+
+    def table(title, rows2, key):
+        lines.append(f"## {title}")
+        lines.append("")
+        if not rows2:
+            lines.append("Sin datos.")
+            lines.append("")
+            return
+        lines.append("| AGI100 | AGI1100 | STR1100 | SPD1100 | AGI-STR | SkillMax |")
+        lines.append("|---:|---:|---:|---:|---:|---:|")
+        for r in rows2:
+            lines.append(
+                f"| {r.get('agi100')} | {r.get('agi1100')} | {r.get('str1100')} | "
+                f"{r.get('spd1100')} | {r.get('agi_str_1100')} | {r.get('max_skill')} |"
+            )
+        lines.append("")
+
+    table("Top AGI1100 con críticas al 1100", sorted(
+        skills, key=lambda r: -int(r.get("agi1100") or 0))[:10], "agi1100")
+    table("Top STR1100 con críticas al 1100", sorted(
+        skills, key=lambda r: -int(r.get("str1100") or 0))[:10], "str1100")
+    table("Top AGI1100 sin filtro de críticas", sorted(
+        rows, key=lambda r: -int(r.get("agi1100") or 0))[:10], "agi1100")
+    return lines
 
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else "candidatos"
+    stats_root = sys.argv[2] if len(sys.argv) > 2 else "stats"
     rows = []
     for p in glob.glob(os.path.join(root, "**", "candidate*.txt"), recursive=True):
         try:
@@ -38,10 +103,15 @@ def main():
         lines.append("Sin candidatos en esta tanda.")
     lines.append("")
     open(OUT_MD, "w", encoding="utf-8").write("\n".join(lines))
-    print("candidatos:", len(rows))
+
+    stats = load_stats(stats_root)
+    stats_lines = stats_markdown(stats)
+    open(OUT_STATS, "w", encoding="utf-8").write("\n".join(stats_lines))
+
+    print("candidatos:", len(rows), "stats:", len(stats))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
-        open(summary, "a", encoding="utf-8").write("\n".join(lines))
+        open(summary, "a", encoding="utf-8").write("\n".join(lines + [""] + stats_lines))
     return 0
 
 

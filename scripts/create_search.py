@@ -85,6 +85,25 @@ def create_one(seq):
     except Exception:
         print(f"worker {WORKER}: eval error")
         return None
+    try:
+        with open(f"stats_{WORKER}.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({
+                "tier": ev.get("tier"),
+                "agi100": ev.get("agi100"),
+                "str100": ev.get("str100"),
+                "spd100": ev.get("spd100"),
+                "agi1100": ev.get("agi1100"),
+                "str1100": ev.get("str1100"),
+                "spd1100": ev.get("spd1100"),
+                "agi_str_1100": ev.get("agi_str_1100"),
+                "str_spd_1100": ev.get("str_spd_1100"),
+                "felina": ev.get("felina"),
+                "hercules": ev.get("hercules"),
+                "max_skill": ev.get("max_skill"),
+                "skills1100": ev.get("skills1100"),
+            }, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
     tier = ev.get("tier")
     if tier:
         st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)

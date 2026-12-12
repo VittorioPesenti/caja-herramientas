@@ -44,6 +44,14 @@ jobs:
           path: candidate_*.txt
           if-no-files-found: ignore
           retention-days: 30
+      - name: Guardar stats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stats-${{ matrix.i }}
+          path: stats_*.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
   resumen:
     name: resumen
     needs: worker
@@ -61,8 +69,14 @@ jobs:
         with:
           pattern: candidate-*
           path: candidatos
+      - name: Bajar stats
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: stats-*
+          path: stats
       - name: Resumen
-        run: python scripts/search_summary.py candidatos
+        run: python scripts/search_summary.py candidatos stats
       - name: Guardar resumen
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,6 +85,7 @@ jobs:
           path: |
             search_candidates.csv
             search_candidates.md
+            search_stats.md
           if-no-files-found: ignore
           retention-days: 30
       - name: Siguiente tanda
