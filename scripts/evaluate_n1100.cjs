@@ -30,16 +30,15 @@ for (const [name, kind, perkId] of req) {
   if (L == null) { missing.push(name); continue; }
   levels[name] = L;
   if (L > maxSkill) maxSkill = L;
+  if (L > 1100) missing.push(name);
 }
 if (felina == null || felina > 1100) missing.push('Felina');
 if (hercules == null || hercules > 1100) missing.push('Hércules');
-const all8 = missing.length === 0;
-const skills1100 = all8 && maxSkill <= 1100;
+const skills1100 = missing.length === 0 && maxSkill <= 1100;
 let tier = null;
-if (skills1100) {
-  if (n1100.agi > 800 && n1100.str >= 300) tier = 'S';
-  else if (n1100.agi >= 750) tier = 'A';
-  else if (n1100.agi >= 700) tier = 'B';
+if (n1100.agi >= 760 && n1100.str >= 280) {
+  if (missing.length === 0) tier = 'S';
+  else if (missing.length === 1) tier = 'A';
 }
 console.log(JSON.stringify({
   tier,

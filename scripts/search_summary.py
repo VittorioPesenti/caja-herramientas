@@ -126,16 +126,18 @@ def main():
     rows.sort(key=lambda r: ({"S": 0, "A": 1, "B": 2}.get(r.get("tier"), 9), -int(r.get("agi1100") or 0)))
     with open(OUT_CSV, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["tier", "bruto", "id", "AGI100", "AGI1100", "STR1100", "SPD1100", "AGI-STR", "STR-SPD", "Felina", "Hercules", "SkillMax"])
+        w.writerow(["tier", "bruto", "id", "AGI1100", "STR1100", "SPD1100", "AGI-STR", "STR-SPD", "SkillMax", "Faltan"])
         for r in rows:
-            w.writerow([r.get("tier"), r.get("name"), r.get("id"), r.get("agi100"), r.get("agi1100"), r.get("str1100"), r.get("spd1100"),
-                        r.get("agi_str_1100"), r.get("str_spd_1100"), r.get("felina"), r.get("hercules"), r.get("max_skill")])
+            w.writerow([r.get("tier"), r.get("name"), r.get("id"), r.get("agi1100"), r.get("str1100"), r.get("spd1100"),
+                        r.get("agi_str_1100"), r.get("str_spd_1100"), r.get("max_skill"),
+                        ", ".join(r.get("missing") or [])])
     lines = ["# Búsqueda de brutos — candidatos", "", f"Candidatos: **{len(rows)}**", ""]
     if rows:
-        lines.append("| Tier | Bruto | AGI100 | AGI1100 | STR1100 | SPD1100 | Felina | Hércules | SkillMax |")
-        lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|")
+        lines.append("| Tier | Bruto | AGI1100 | STR1100 | SPD1100 | SkillMax | Faltan |")
+        lines.append("|---|---|---:|---:|---:|---:|---|")
         for r in rows:
-            lines.append(f"| **{r.get('tier')}** | `{r.get('name')}` | {r.get('agi100')} | {r.get('agi1100')} | {r.get('str1100')} | {r.get('spd1100')} | {r.get('felina')} | {r.get('hercules')} | {r.get('max_skill')} |")
+            missing = ", ".join(r.get("missing") or []) or "ninguna"
+            lines.append(f"| **{r.get('tier')}** | `{r.get('name')}` | {r.get('agi1100')} | {r.get('str1100')} | {r.get('spd1100')} | {r.get('max_skill')} | {missing} |")
     else:
         lines.append("Sin candidatos en esta tanda.")
     lines.append("")
