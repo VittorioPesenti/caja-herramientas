@@ -35,7 +35,7 @@ const skills1100 = all8 && maxSkill <= 1100 &&
   felina != null && hercules != null && felina <= 1100 && hercules <= 1100;
 let tier = null;
 if (skills1100) {
-  if (n100.agi >= 80 && n1100.agi > 800 && n1100.str >= 300) tier = 'S';
+  if (n1100.agi > 800 && n1100.str >= 300) tier = 'S';
   else if (n1100.agi >= 750) tier = 'A';
   else if (n1100.agi >= 700) tier = 'B';
 }
