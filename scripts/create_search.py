@@ -55,8 +55,9 @@ def call(path, method="GET", body=None, token=None):
 
 
 def new_name():
-    suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=12))
-    return "s_" + suffix
+    # Tag CHI_ + nombre random + LE, como pidió el usuario.
+    suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=8))
+    return "CHI_" + suffix + "LE"
 
 
 def create_one(seq):

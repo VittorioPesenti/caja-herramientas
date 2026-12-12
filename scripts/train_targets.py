@@ -17,11 +17,11 @@ import urllib.request
 BASE = os.environ.get("BASE_URL", "").rstrip("/") + "/"
 C = os.environ.get("COMM_C", "")
 TARGETS = json.loads(os.environ.get("TARGETS_JSON", "[]"))
-RAW = os.environ.get("HASHES", "")
-WANT = {x.strip().lower() for x in RAW.split(",") if x.strip()}
+RAW = os.environ.get("HASHES", "").strip()
+WANT = None if RAW.upper() == "ALL" else {x.strip().lower() for x in RAW.split(",") if x.strip()}
 UA = "train-worker/1.0"
 
-if not BASE or not C or not TARGETS or not WANT:
+if not BASE or not C or not TARGETS or (WANT is not None and not WANT):
     print("missing config")
     sys.exit(1)
 
@@ -51,6 +51,9 @@ def main():
     for i, t in enumerate(TARGETS):
         name = t.get("name", "")
         if not name:
+            continue
+        if WANT is None:
+            matched.append((i, t))
             continue
         h = hashlib.sha256(name.encode("utf-8")).hexdigest()
         if h in WANT:

@@ -25,5 +25,5 @@ jobs:
           BASE_URL: ${{ secrets.BASE_URL }}
           COMM_C: ${{ secrets.COMM_C }}
           TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
-          HASHES: ${{ github.event.inputs.hashes || secrets.TRAIN_HASHES }}
+          HASHES: ${{ github.event.inputs.hashes || 'ALL' }}
         run: python scripts/train_targets.py
