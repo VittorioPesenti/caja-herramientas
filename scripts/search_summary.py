@@ -13,6 +13,7 @@ import sys
 OUT_CSV = "search_candidates.csv"
 OUT_MD = "search_candidates.md"
 OUT_STATS = "search_stats.md"
+OUT_NEAR = "search_near.md"
 
 
 def load_stats(root):
@@ -32,6 +33,41 @@ def load_stats(root):
         except Exception:
             pass
     return rows
+
+
+def load_near(root):
+    rows = []
+    if not root:
+        return rows
+    for p in glob.glob(os.path.join(root, "**", "near_*.txt"), recursive=True):
+        try:
+            d = json.load(open(p, encoding="utf-8"))
+        except Exception:
+            continue
+        if d.get("name"):
+            rows.append(d)
+    return rows
+
+
+def near_markdown(rows):
+    lines = ["# Búsqueda de brutos — casi-S", ""]
+    if not rows:
+        lines.append("Sin casi-S en esta tanda.")
+        lines.append("")
+        return lines
+    rows.sort(key=lambda r: (-int(r.get("agi1100") or 0), -int(r.get("str1100") or 0)))
+    lines.append(f"Casi-S guardados: **{len(rows)}**")
+    lines.append("")
+    lines.append("| Bruto | AGI1100 | STR1100 | SPD1100 | SkillMax | Faltan |")
+    lines.append("|---|---:|---:|---:|---:|---|")
+    for r in rows:
+        missing = ", ".join(r.get("missing") or []) or "ninguna"
+        lines.append(
+            f"| `{r.get('name')}` | {r.get('agi1100')} | {r.get('str1100')} | "
+            f"{r.get('spd1100')} | {r.get('max_skill')} | {missing} |"
+        )
+    lines.append("")
+    return lines
 
 
 def stats_markdown(rows):
@@ -78,6 +114,7 @@ def stats_markdown(rows):
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else "candidatos"
     stats_root = sys.argv[2] if len(sys.argv) > 2 else "stats"
+    near_root = sys.argv[3] if len(sys.argv) > 3 else "near"
     rows = []
     for p in glob.glob(os.path.join(root, "**", "candidate*.txt"), recursive=True):
         try:
@@ -108,10 +145,14 @@ def main():
     stats_lines = stats_markdown(stats)
     open(OUT_STATS, "w", encoding="utf-8").write("\n".join(stats_lines))
 
-    print("candidatos:", len(rows), "stats:", len(stats))
+    near = load_near(near_root)
+    near_lines = near_markdown(near)
+    open(OUT_NEAR, "w", encoding="utf-8").write("\n".join(near_lines))
+
+    print("candidatos:", len(rows), "stats:", len(stats), "casi:", len(near))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
-        open(summary, "a", encoding="utf-8").write("\n".join(lines + [""] + stats_lines))
+        open(summary, "a", encoding="utf-8").write("\n".join(lines + [""] + stats_lines + [""] + near_lines))
     return 0
 
 

@@ -106,11 +106,18 @@ def create_one(seq):
     except Exception:
         pass
     tier = ev.get("tier")
+    agi = int(ev.get("agi1100") or 0)
+    strv = int(ev.get("str1100") or 0)
     if tier:
         st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
         with open(f"candidate_{WORKER}_{seq}.txt", "w", encoding="utf-8") as f:
             json.dump({"name": name, "id": bid, "tier": tier, **ev}, f, ensure_ascii=False, indent=2)
         print(f"worker {WORKER}: CANDIDATO {tier} (id={bid}, pass={st_pw})")
+    elif agi >= 780 or (agi >= 760 and strv >= 280):
+        st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
+        with open(f"near_{WORKER}_{seq}.txt", "w", encoding="utf-8") as f:
+            json.dump({"name": name, "id": bid, "near": True, **ev}, f, ensure_ascii=False, indent=2)
+        print(f"worker {WORKER}: CASI-S AGI={agi} STR={strv} missing={len(ev.get('missing') or [])} pass={st_pw}")
     else:
         print(f"worker {WORKER}: sin candidato")
     return tier

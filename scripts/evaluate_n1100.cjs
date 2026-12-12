@@ -23,16 +23,18 @@ const req = [
   ['Tornado', 'p', 9], ['Pocion', 's', 2],
 ];
 const levels = {};
+const missing = [];
 let maxSkill = 0;
-let all8 = true;
 for (const [name, kind, perkId] of req) {
   const L = first(s, kind, perkId);
-  if (L == null) { all8 = false; break; }
+  if (L == null) { missing.push(name); continue; }
   levels[name] = L;
   if (L > maxSkill) maxSkill = L;
 }
-const skills1100 = all8 && maxSkill <= 1100 &&
-  felina != null && hercules != null && felina <= 1100 && hercules <= 1100;
+if (felina == null || felina > 1100) missing.push('Felina');
+if (hercules == null || hercules > 1100) missing.push('Hércules');
+const all8 = missing.length === 0;
+const skills1100 = all8 && maxSkill <= 1100;
 let tier = null;
 if (skills1100) {
   if (n1100.agi > 800 && n1100.str >= 300) tier = 'S';
@@ -45,6 +47,6 @@ console.log(JSON.stringify({
   agi1100: n1100.agi, str1100: n1100.str, spd1100: n1100.spd,
   agi_str_1100: n1100.agi - n1100.str,
   str_spd_1100: n1100.str - n1100.spd,
-  felina, hercules, max_skill: maxSkill, skills1100,
+  felina, hercules, max_skill: maxSkill, skills1100, missing,
   niveles: levels,
 }));

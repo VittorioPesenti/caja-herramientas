@@ -52,6 +52,14 @@ jobs:
           path: stats_*.jsonl
           if-no-files-found: ignore
           retention-days: 30
+      - name: Guardar casi-S
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: near-${{ matrix.i }}
+          path: near_*.txt
+          if-no-files-found: ignore
+          retention-days: 30
   resumen:
     name: resumen
     needs: worker
@@ -75,8 +83,14 @@ jobs:
         with:
           pattern: stats-*
           path: stats
+      - name: Bajar casi-S
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: near-*
+          path: near
       - name: Resumen
-        run: python scripts/search_summary.py candidatos stats
+        run: python scripts/search_summary.py candidatos stats near
       - name: Guardar resumen
         if: always()
         uses: actions/upload-artifact@v4
@@ -86,6 +100,7 @@ jobs:
             search_candidates.csv
             search_candidates.md
             search_stats.md
+            search_near.md
           if-no-files-found: ignore
           retention-days: 30
       - name: Siguiente tanda
