@@ -1,0 +1,51 @@
+name: Search watchdog
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Revisar cadena
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, time
+          from datetime import datetime, timezone
+
+          repo = os.environ["GH_REPO"]
+          runs = json.loads(subprocess.check_output([
+              "gh", "run", "list", "--workflow", "create-search.yml",
+              "--limit", "30", "--json", "databaseId,status,createdAt",
+          ], text=True))
+          active = [r for r in runs if r.get("status") in (
+              "in_progress", "queued", "pending", "waiting", "requested")]
+          now = time.time()
+
+          def age(r):
+              return now - datetime.fromisoformat(r["createdAt"].replace("Z", "+00:00")).timestamp()
+
+          if active:
+              oldest = max(active, key=age)
+              if age(oldest) > 600:
+                  print("cancel", oldest["databaseId"], int(age(oldest)))
+                  subprocess.run([
+                      "gh", "api", "-X", "POST",
+                      f"repos/{repo}/actions/runs/{oldest['databaseId']}/cancel",
+                  ], check=False)
+                  time.sleep(5)
+              else:
+                  print("activa", oldest["databaseId"], int(age(oldest)))
+                  raise SystemExit(0)
+
+          print("dispatch")
+          subprocess.run(["gh", "workflow", "run", "create-search.yml", "--ref", "main"], check=True)
+          PY
