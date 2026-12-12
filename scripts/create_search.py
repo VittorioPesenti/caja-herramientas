@@ -176,18 +176,22 @@ def create_one(seq):
     tier = ev.get("tier")
     agi = int(ev.get("agi1100") or 0)
     strv = int(ev.get("str1100") or 0)
-    if tier:
+    # Todos los brutos quedan con la pass candidata para poder sumarlos al ciclo.
+    st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
+    for _ in range(2):
+        if st_pw == 200:
+            break
+        time.sleep(2)
         st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
+    if tier:
         with open(f"candidate_{WORKER}_{seq}.txt", "w", encoding="utf-8") as f:
             json.dump({"name": name, "id": bid, "tier": tier, **ev}, f, ensure_ascii=False, indent=2)
         print(f"worker {WORKER}: CANDIDATO {tier} (id={bid}, pass={st_pw})")
     elif agi >= 780 or (agi >= 760 and strv >= 280):
-        st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
         with open(f"near_{WORKER}_{seq}.txt", "w", encoding="utf-8") as f:
             json.dump({"name": name, "id": bid, "near": True, **ev}, f, ensure_ascii=False, indent=2)
         print(f"worker {WORKER}: CASI-S AGI={agi} STR={strv} missing={len(ev.get('missing') or [])} pass={st_pw}")
     elif strv >= 650 and ev.get("skills1100"):
-        st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
         with open(f"highstr_{WORKER}_{seq}.txt", "w", encoding="utf-8") as f:
             json.dump({"name": name, "id": bid, "highstr": True, **ev}, f, ensure_ascii=False, indent=2)
         print(f"worker {WORKER}: STR ALTO STR={strv} AGI={agi} pass={st_pw}")
@@ -207,6 +211,7 @@ def create_one(seq):
                 "id": bid,
                 "tier": tier,
                 "look": b.get("look"),
+                "password_set": st_pw == 200,
                 "agi1100": ev.get("agi1100"),
                 "str1100": ev.get("str1100"),
                 "spd1100": ev.get("spd1100"),
