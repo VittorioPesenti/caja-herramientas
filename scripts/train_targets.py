@@ -64,6 +64,7 @@ def main():
         return 1
 
     ok = 0
+    skipped = 0
     for i, t in matched:
         name = t["name"]
         token = t.get("token", "")
@@ -80,14 +81,16 @@ def main():
         rows = body.get("rows", []) if isinstance(body, dict) else []
         row = next((r for r in rows if str(r.get("name", "")).lower() == name.lower()), None)
         if st != 200 or row is None:
-            print(f"[{i}] not in community ({st})")
+            print(f"[{i}] skip (not in community, {st})")
+            skipped += 1
             continue
         if row.get("trainedToday"):
             print(f"[{i}] already trained")
             ok += 1
             continue
         if int(row.get("auto") or 0) <= 0:
-            print(f"[{i}] no pupils yet")
+            print(f"[{i}] skip (no pupils yet)")
+            skipped += 1
             continue
         st_t, body_t = call("comm/train", "POST", {"c": C, "v": v, "name": name}, token)
         if st_t == 200:
@@ -97,8 +100,8 @@ def main():
             print(f"[{i}] train failed {st_t}")
         time.sleep(1.0)
 
-    print(f"result {ok}/{len(matched)}")
-    return 0 if ok == len(matched) else 2
+    print(f"result {ok}/{len(matched)} trained, {skipped} skipped")
+    return 0 if ok + skipped == len(matched) else 2
 
 
 if __name__ == "__main__":
