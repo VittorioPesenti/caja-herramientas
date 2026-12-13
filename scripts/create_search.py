@@ -204,6 +204,8 @@ def create_one(seq):
             fights_done, level_after, xp_after, fights_left = 0, b.get("level"), None, b.get("fightsLeft")
     else:
         fights_done, level_after, xp_after, fights_left = 0, b.get("level"), None, b.get("fightsLeft")
+    if st_pw != 200:
+        st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
     try:
         with open(f"all_{WORKER}.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({
