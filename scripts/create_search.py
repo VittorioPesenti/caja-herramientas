@@ -26,6 +26,7 @@ FIGHTS = int(os.environ.get("FIGHTS", "6"))
 LOOK = os.environ.get("LOOK", "").strip()
 UA = "search-worker/1.0"
 FALLBACK = None
+PENDING_PASS = []
 
 if not BASE or not MASTER or not PASS:
     print(f"worker {WORKER}: missing config")
@@ -177,6 +178,7 @@ def create_one(seq):
     agi = int(ev.get("agi1100") or 0)
     strv = int(ev.get("str1100") or 0)
     # Todos los brutos quedan con la pass candidata para poder sumarlos al ciclo.
+    time.sleep(0.3 + random.random() * 1.2)
     st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
     for _ in range(2):
         if st_pw == 200:
@@ -206,6 +208,8 @@ def create_one(seq):
         fights_done, level_after, xp_after, fights_left = 0, b.get("level"), None, b.get("fightsLeft")
     if st_pw != 200:
         st_pw, _ = call("password", "POST", {"name": name, "password": PASS}, token)
+    if st_pw != 200:
+        PENDING_PASS.append((name, token))
     try:
         with open(f"all_{WORKER}.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({
@@ -242,6 +246,15 @@ def main():
         created += 1
         if seq < COUNT - 1:
             time.sleep(0.5 + random.random())
+    for name, token in PENDING_PASS:
+        fixed = False
+        for _ in range(6):
+            st, _ = call("password", "POST", {"name": name, "password": PASS}, token)
+            if st == 200:
+                fixed = True
+                break
+            time.sleep(10)
+        print(f"worker {WORKER}: pass {'fixed' if fixed else 'lost'}", flush=True)
     print(f"worker {WORKER}: hechos={created} candidatos={candidates}", flush=True)
     return 0
 
