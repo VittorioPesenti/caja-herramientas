@@ -107,6 +107,10 @@ def main():
             st_r, body_r = call("comm" + qs)
             rows_r = body_r.get("rows", []) if isinstance(body_r, dict) else []
             row_r = next((r for r in rows_r if str(r.get("name", "")).lower() == name.lower()), None)
+            if row_r and row_r.get("trainedToday"):
+                print(f"worker {IDX}: train already")
+                trained = True
+                break
             auto = int(row_r.get("auto") or 0) if row_r else 0
             if auto > 0:
                 st_t, body_t = call("comm/train", "POST", {"c": C, "v": v, "name": name})
