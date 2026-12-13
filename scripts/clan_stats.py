@@ -148,11 +148,12 @@ def main():
         f"- Fake pupils totales: **{total_fake:,}**",
         f"- Con todas las skills al 1100: **{len(skills)}**",
         f"- S actuales: **{len(s)}**",
-        f"- Delta vs snapshot anterior: niveles **{delta_level:+d}**, fake **{delta_fake:+,}**",
-        "",
-        "## S actuales",
-        "",
     ]
+    if prev:
+        lines.append(f"- Delta vs snapshot anterior: niveles **{delta_level:+d}**, fake **{delta_fake:+,}**")
+    else:
+        lines.append("- Snapshot inicial (sin comparación previa)")
+    lines += ["", "## S actuales", ""]
     for r in s:
         lines.append(f"- `{r['bruto']}`: AGI {r['agi1100']} / STR {r['str1100']} / SPD {r['spd1100']} — nivel {r['level']}")
     lines += ["", "## Top AGI1100", "", "| Bruto | AGI | STR | Nivel |", "|---|---:|---:|---:|"]
