@@ -102,13 +102,20 @@ def main():
         print(f"worker {IDX}: check {st_g}")
         return 1
     if TRAIN == "si":
-        for intento in range(3):
-            st_t, body_t = call("comm/train", "POST", {"c": C, "v": v, "name": name})
-            if st_t == 200:
-                print(f"worker {IDX}: train ok xp={body_t.get('xp')}")
-                break
-            time.sleep(5)
-        else:
+        trained = False
+        for intento in range(8):
+            st_r, body_r = call("comm" + qs)
+            rows_r = body_r.get("rows", []) if isinstance(body_r, dict) else []
+            row_r = next((r for r in rows_r if str(r.get("name", "")).lower() == name.lower()), None)
+            auto = int(row_r.get("auto") or 0) if row_r else 0
+            if auto > 0:
+                st_t, body_t = call("comm/train", "POST", {"c": C, "v": v, "name": name})
+                if st_t == 200:
+                    print(f"worker {IDX}: train ok xp={body_t.get('xp')}")
+                    trained = True
+                    break
+            time.sleep(10)
+        if not trained:
             print(f"worker {IDX}: train skip")
     print(f"worker {IDX}: ok rate=3")
     return 0
