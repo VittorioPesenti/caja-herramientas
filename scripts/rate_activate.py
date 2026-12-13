@@ -52,12 +52,25 @@ def call(path, method="GET", body=None):
 
 def main():
     global token
-    if not token and password:
-        st_l, body_l = call("login", "POST", {"name": name, "password": password})
-        token = body_l.get("token", "") if st_l == 200 else ""
-        if not token:
+    if password:
+        fresh = ""
+        for intento in range(3):
+            st_l, body_l = call("login", "POST", {"name": name, "password": password})
+            if st_l == 200 and body_l.get("token"):
+                fresh = body_l["token"]
+                break
+            if st_l == 429:
+                time.sleep(5)
+                continue
+            break
+        if fresh:
+            token = fresh
+        elif not token:
             print(f"worker {IDX}: login fail")
             return 1
+    elif not token:
+        print(f"worker {IDX}: no credential")
+        return 1
     v = hashlib.sha256(("comm-v1:" + name).encode("utf-8")).hexdigest()[:24]
     qs = "?c=" + urllib.parse.quote(C) + "&v=" + urllib.parse.quote(v)
     st, body = call("comm" + qs)

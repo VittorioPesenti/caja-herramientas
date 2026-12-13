@@ -22,6 +22,10 @@ UA = "tournament-worker/1.0"
 if not BASE or not TARGETS:
     print("missing config")
     sys.exit(1)
+# Fail closed: sin las 3 exclusiones cargadas, no se inscribe a nadie.
+if len(EXCLUDE) < 3:
+    print("missing exclusion hashes; abort")
+    sys.exit(1)
 
 
 def call(path, method="GET", body=None, token=None):
@@ -58,11 +62,21 @@ def join_one(t):
         return "excluded"
     token = t.get("token", "")
     password = t.get("password", "")
-    if not token and password:
-        token = login(name, password)
+    if password:
+        fresh = ""
+        for intento in range(3):
+            fresh = login(name, password)
+            if fresh:
+                break
+            time.sleep(3)
+        if fresh:
+            token = fresh
     if not token:
         return "no-cred"
     st, body = call("tournament/join", "POST", {"name": name}, token)
+    if st == 429:
+        time.sleep(6)
+        st, body = call("tournament/join", "POST", {"name": name}, token)
     if st == 200:
         return "ok"
     err = str(body.get("error", "")).lower()
@@ -108,7 +122,21 @@ def main():
         st, body = call("tournament/" + name)
         if st != 200 or not body.get("registered"):
             missing += 1
+    excluded_registered = 0
+    for t in TARGETS:
+        name = t.get("name", "")
+        if not name:
+            continue
+        if hashlib.sha256(name.encode("utf-8")).hexdigest() not in EXCLUDE:
+            continue
+        st, body = call("tournament/" + name)
+        if st == 200 and body.get("registered"):
+            excluded_registered += 1
+
     print(f"verified {expected - missing}/{expected}")
+    print(f"excluded_registered {excluded_registered}")
+    if excluded_registered:
+        return 3
     return 0 if missing == 0 else 2
 
 

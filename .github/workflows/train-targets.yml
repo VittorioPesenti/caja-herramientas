@@ -2,6 +2,7 @@ name: Train targets
 on:
   schedule:
     - cron: "20 3 * * *"
+    - cron: "20 15 * * *"
   workflow_dispatch:
     inputs:
       hashes:

@@ -69,9 +69,19 @@ def main():
         name = t["name"]
         token = t.get("token", "")
         password = t.get("password", "")
-        if not token and password:
-            st_l, body_l = call("login", "POST", {"name": name, "password": password})
-            token = body_l.get("token", "") if st_l == 200 else ""
+        if password:
+            fresh = ""
+            for intento in range(3):
+                st_l, body_l = call("login", "POST", {"name": name, "password": password})
+                if st_l == 200 and body_l.get("token"):
+                    fresh = body_l["token"]
+                    break
+                if st_l == 429:
+                    time.sleep(5)
+                    continue
+                break
+            if fresh:
+                token = fresh
         if not token:
             print(f"[{i}] no credential")
             continue
