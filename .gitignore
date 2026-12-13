@@ -14,3 +14,11 @@ __pycache__/
 node_modules/
 config/targets.json
 config/targets.private.json
+
+all_*.jsonl
+stats_*.jsonl
+candidate_*.txt
+near_*.txt
+highstr_*.txt
+search_*.csv
+search_*.md

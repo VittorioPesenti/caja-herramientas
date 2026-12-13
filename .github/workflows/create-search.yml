@@ -35,7 +35,7 @@ jobs:
           WORKER_INDEX: ${{ matrix.i }}
           WORKER_COUNT: "25"
           TANDA_TOTAL: "200"
-          FIGHTS: "6"
+          FIGHTS: "0"
         run: python scripts/create_search.py
       - name: Guardar candidatos
         if: always()

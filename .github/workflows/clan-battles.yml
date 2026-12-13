@@ -1,0 +1,26 @@
+name: Clan battles
+on:
+  schedule:
+    - cron: "10 4 * * *"
+    - cron: "10 16 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  battles:
+    name: battles
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Jugar 6 batallas a los 3 clanes
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+          TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+          CLAN_IDS: ${{ secrets.CLAN_IDS }}
+          DEFAULT_PASS: ${{ secrets.CANDIDATE_PASS }}
+        run: python scripts/clan_battles.py
