@@ -80,7 +80,7 @@ jobs:
   resumen:
     name: resumen
     needs: worker
-    if: ${{ always() && needs.worker.result != 'skipped' && needs.worker.result != 'cancelled' }}
+    if: ${{ always() && needs.worker.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -159,7 +159,7 @@ jobs:
   siguiente:
     name: siguiente
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Failsafe de cadena
         env:
