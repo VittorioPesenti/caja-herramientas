@@ -1,0 +1,24 @@
+name: Train all event
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Vigilar Entrenar a todos
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+          TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+          MASTER_INDEX: ${{ secrets.MASTER_INDEX }}
+        run: python scripts/train_event.py
