@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Decide si toca activar: al menos 20 horas desde la última marca."""
+"""Decide si toca activar: al menos 11 h 30 min desde la última marca (activación cada 12 h)."""
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -16,7 +16,7 @@ def main():
             last = datetime.fromisoformat(raw.replace("Z", "+00:00"))
             if last.tzinfo is None:
                 last = last.replace(tzinfo=timezone.utc)
-            due = datetime.now(timezone.utc) - last >= timedelta(hours=20)
+            due = datetime.now(timezone.utc) - last >= timedelta(hours=11, minutes=30)
         except Exception:
             due = True
     print("run=" + ("yes" if due else "no"))

@@ -1,8 +1,11 @@
 name: Rate controller
 on:
   schedule:
-    # Chequeo liviano cada 4 h; la activación real corre solo si pasaron 20 h.
-    - cron: "0 */4 * * *"
+    # Chequeo liviano dos veces por hora (min 17 y 47, lejos de la hora en punto,
+    # cuando GitHub más atrasa o pierde los cron). La activación real corre
+    # cuando pasaron 11 h 30 min desde la última, así nunca pasan más de 12 h.
+    - cron: "17 * * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:
     inputs:
       force:
