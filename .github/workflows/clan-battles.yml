@@ -21,6 +21,7 @@ jobs:
         env:
           BASE_URL: ${{ secrets.BASE_URL }}
           TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+          EXTRA_TARGETS_JSON: ${{ secrets.EXTRA_TARGETS_JSON }}
           CLAN_IDS: ${{ secrets.CLAN_IDS }}
           DEFAULT_PASS: ${{ secrets.CANDIDATE_PASS }}
         run: python scripts/clan_battles.py

@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "https://es.elbruto.my/api/").rstrip("/") + "/"
 TARGETS = json.loads(os.environ.get("TARGETS_JSON", "[]"))
+EXTRA_TARGETS = json.loads(os.environ.get("EXTRA_TARGETS_JSON", "[]") or "[]")
 CLANS = [int(x) for x in os.environ.get("CLAN_IDS", "").split(",") if x.strip()]
 DEFAULT_PASS = os.environ.get("DEFAULT_PASS", "")
 UA = "clan-battles/1.0"
@@ -113,7 +114,7 @@ def play_member(name, target):
 
 def main():
     by_name = {}
-    for t in TARGETS:
+    for t in TARGETS + EXTRA_TARGETS:
         if t.get("name"):
             by_name[t["name"]] = t
     members = []

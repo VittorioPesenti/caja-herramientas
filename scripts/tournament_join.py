@@ -15,6 +15,12 @@ import urllib.request
 
 BASE = os.environ.get("BASE_URL", "").rstrip("/") + "/"
 TARGETS = json.loads(os.environ.get("TARGETS_JSON", "[]"))
+_EXTRA = json.loads(os.environ.get("EXTRA_TARGETS_JSON", "[]") or "[]")
+_seen = {t.get("name") for t in TARGETS}
+for _t in _EXTRA:
+    if _t.get("name") and _t["name"] not in _seen:
+        TARGETS.append(_t)
+        _seen.add(_t["name"])
 RAW_EXCLUDE = os.environ.get("EXCLUDE_HASHES", "")
 EXCLUDE = {x.strip().lower() for x in RAW_EXCLUDE.split(",") if x.strip()}
 UA = "tournament-worker/1.0"
