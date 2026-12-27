@@ -1,0 +1,27 @@
+name: Acc probe
+on:
+  workflow_dispatch:
+    inputs:
+      index:
+        description: "Indice del objetivo"
+        required: true
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sonda acc y variantes
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+          COMM_C: ${{ secrets.COMM_C }}
+          TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+          TARGET_INDEX: ${{ github.event.inputs.index }}
+        run: python scripts/acc_probe.py
