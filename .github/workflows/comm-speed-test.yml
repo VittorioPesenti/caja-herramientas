@@ -1,0 +1,32 @@
+name: Comm speed test
+on:
+  workflow_dispatch:
+    inputs:
+      index:
+        description: "Indice del objetivo"
+        required: true
+      rate:
+        description: "Rate a probar"
+        required: true
+        default: "5"
+permissions:
+  contents: read
+jobs:
+  speed:
+    name: speed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probar rate
+        env:
+          BASE_URL: ${{ secrets.BASE_URL }}
+          COMM_C: ${{ secrets.COMM_C }}
+          TARGETS_JSON: ${{ secrets.TARGETS_JSON }}
+          TARGET_INDEX: ${{ github.event.inputs.index }}
+          RATE: ${{ github.event.inputs.rate }}
+        run: python scripts/comm_speed_test.py
