@@ -49,11 +49,12 @@ def call(path):
     return last, {}
 
 
-def fetch(item):
+def fetch(enumerated):
+    idx, item = enumerated
     name = item["name"]
     allowed = hashlib.sha256(name.encode("utf-8")).hexdigest() not in EXCLUDE
     st, j = call("tournament/" + urllib.parse.quote(name))
-    return {"name": name, "allowed": allowed, "st": st, "j": j}
+    return {"idx": idx, "name": name, "allowed": allowed, "st": st, "j": j}
 
 
 def fight_stats(j):
@@ -80,7 +81,7 @@ def fight_stats(j):
 
 def main():
     with ThreadPoolExecutor(max_workers=6) as ex:
-        rows = list(ex.map(fetch, TARGETS))
+        rows = list(ex.map(fetch, list(enumerate(TARGETS))))
     ok = [r for r in rows if r["st"] == 200 and isinstance(r["j"], dict)]
     bad = [r for r in rows if not (r["st"] == 200 and isinstance(r["j"], dict))]
     print("total", len(rows), "allowed", sum(1 for r in rows if r["allowed"]),
@@ -126,6 +127,14 @@ def main():
             print(f"  wins_hist={wins_hist}")
             print(f"  last_round_hist={rounds_reached}")
             print(f"  stages_hist={stages_hist}")
+            excluded_idx = [r["idx"] for r in rows if not r["allowed"]]
+            print(f"  excluded_indices={excluded_idx}")
+            alive_refs = [(r["idx"], r["j"].get("tier"), x["wins"], x["last_round"])
+                          for r, x in zip(ss, stats) if x["alive"]]
+            print(f"  alive_refs(idx,tier,wins,last_round)={alive_refs}")
+            top_refs = [(r["idx"], r["j"].get("tier"), x["wins"], x["last_round"])
+                        for r, x in zip(ss, stats) if x["wins"] >= 5]
+            print(f"  top_refs(idx,tier,wins,last_round)={top_refs}")
             tiers = sorted({r["j"].get("tier") for r in ss}, key=lambda x: str(x))
             for t in tiers:
                 tt = [fight_stats(r["j"]) for r in ss if r["j"].get("tier") == t]
