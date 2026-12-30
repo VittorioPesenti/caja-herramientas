@@ -140,7 +140,8 @@ def create_one(seq):
         if st in (429, 0):
             time.sleep(3 + random.random() * 3)
             continue
-        print(f"worker {WORKER}: create {st}")
+        err = str((body or {}).get("error") or "").replace(name, "<name>")[:160]
+        print(f"worker {WORKER}: create {st} {err}")
         return None
     if not body or not body.get("brute") or not body.get("token"):
         print(f"worker {WORKER}: create failed")
