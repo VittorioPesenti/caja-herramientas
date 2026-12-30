@@ -123,9 +123,10 @@ def new_look():
 
 
 def new_name():
-    # Tag CHI_ + nombre random + _LE, como pidió el usuario.
+    # Tag Why_ + sufijo aleatorio para identificar a los nuevos alumnos.
+    tag = os.environ.get("NAME_TAG", "Why_")
     suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=8))
-    return "CHI_" + suffix + "_LE"
+    return tag + suffix
 
 
 def create_one(seq):
@@ -171,6 +172,10 @@ def create_one(seq):
                 "hercules": ev.get("hercules"),
                 "max_skill": ev.get("max_skill"),
                 "skills1100": ev.get("skills1100"),
+                "completo": ev.get("completo"),
+                "core_ok": ev.get("core_ok"),
+                "implacable": ev.get("implacable"),
+                "intocable": ev.get("intocable"),
             }, ensure_ascii=False) + "\n")
     except Exception:
         pass
@@ -222,6 +227,10 @@ def create_one(seq):
                 "str1100": ev.get("str1100"),
                 "spd1100": ev.get("spd1100"),
                 "skills1100": ev.get("skills1100"),
+                "completo": ev.get("completo"),
+                "core_ok": ev.get("core_ok"),
+                "implacable": ev.get("implacable"),
+                "intocable": ev.get("intocable"),
                 "missing": ev.get("missing") or [],
                 "max_skill": ev.get("max_skill"),
                 "level_after": level_after,

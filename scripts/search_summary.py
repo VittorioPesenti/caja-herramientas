@@ -150,7 +150,7 @@ def stats_markdown(rows):
         tiers[t] = tiers.get(t, 0) + 1
     skills = [r for r in rows if r.get("skills1100")]
     lines.append(f"- Evaluados: **{len(rows)}**")
-    lines.append(f"- Tier: **S {tiers.get('S', 0)}** | A {tiers.get('A', 0)} | B {tiers.get('B', 0)} | sin tier {tiers.get(None, 0)}")
+    lines.append(f"- Tier S (AGI/STR + Implacable/Intocable ≤1100): **{tiers.get('S', 0)}** | sin tier {tiers.get(None, 0)}")
     lines.append(f"- Con todas las críticas al 1100: **{len(skills)}**")
     lines.append("")
 
@@ -196,18 +196,25 @@ def main():
     rows.sort(key=lambda r: ({"S": 0, "A": 1, "B": 2}.get(r.get("tier"), 9), -int(r.get("agi1100") or 0)))
     with open(OUT_CSV, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["tier", "bruto", "id", "AGI1100", "STR1100", "SPD1100", "AGI-STR", "STR-SPD", "SkillMax", "Faltan"])
+        w.writerow(["tier", "bruto", "id", "AGI1100", "STR1100", "SPD1100", "AGI-STR", "STR-SPD",
+                    "Implacable", "Intocable", "Completas", "SkillMax", "Fuera>1100"])
         for r in rows:
+            n = r.get("niveles") or {}
             w.writerow([r.get("tier"), r.get("name"), r.get("id"), r.get("agi1100"), r.get("str1100"), r.get("spd1100"),
-                        r.get("agi_str_1100"), r.get("str_spd_1100"), r.get("max_skill"),
+                        r.get("agi_str_1100"), r.get("str_spd_1100"),
+                        r.get("implacable"), r.get("intocable"), r.get("skills1100"), r.get("max_skill"),
                         ", ".join(r.get("missing") or [])])
     lines = ["# Búsqueda de brutos — candidatos", "", f"Candidatos: **{len(rows)}**", ""]
     if rows:
-        lines.append("| Tier | Bruto | AGI1100 | STR1100 | SPD1100 | SkillMax | Faltan |")
-        lines.append("|---|---|---:|---:|---:|---:|---|")
+        lines.append("| Tier | Bruto | AGI1100 | STR1100 | SPD1100 | Implacable | Intocable | Completas | SkillMax | Fuera>1100 |")
+        lines.append("|---|---|---:|---:|---:|---:|---:|:---:|---:|---|")
         for r in rows:
             missing = ", ".join(r.get("missing") or []) or "ninguna"
-            lines.append(f"| **{r.get('tier')}** | `{r.get('name')}` | {r.get('agi1100')} | {r.get('str1100')} | {r.get('spd1100')} | {r.get('max_skill')} | {missing} |")
+            lines.append(
+                f"| **{r.get('tier')}** | `{r.get('name')}` | {r.get('agi1100')} | {r.get('str1100')} | "
+                f"{r.get('spd1100')} | {r.get('implacable')} | {r.get('intocable')} | "
+                f"{'sí' if r.get('skills1100') else 'no'} | {r.get('max_skill')} | {missing} |"
+            )
     else:
         lines.append("Sin candidatos en esta tanda.")
     lines.append("")
