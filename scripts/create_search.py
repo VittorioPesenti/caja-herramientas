@@ -245,8 +245,26 @@ def create_one(seq):
     return tier
 
 
+def human_state():
+    st, body = call("human")
+    if st != 200 or not isinstance(body, dict):
+        return None
+    return body
+
+
 def main():
     print(f"worker {WORKER}: tanda={TOTAL} workers={WORKERS} count={COUNT}", flush=True)
+    h = human_state()
+    if h:
+        print(
+            f"worker {WORKER}: human on={bool(h.get('on'))} soft={bool(h.get('soft'))} "
+            f"pass={bool(h.get('pass'))}",
+            flush=True,
+        )
+        if h.get("on") and not h.get("soft") and not h.get("pass"):
+            print(f"worker {WORKER}: verificacion humana activa; no se crea", flush=True)
+            print(f"worker {WORKER}: hechos=0 candidatos=0", flush=True)
+            return 3
     created = 0
     candidates = 0
     for seq in range(COUNT):
